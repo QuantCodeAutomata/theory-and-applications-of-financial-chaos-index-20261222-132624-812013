@@ -79,6 +79,9 @@ EXP4_KPSS_REGRESSION = "c"  # KPSS null of level stationarity; not specified in 
 EXP4_PAPER_ACF_FCIX = {1: 0.74, 20: 0.56, 40: 0.49, 80: 0.41}  # Figure 8
 EXP4_PAPER_ACF_VIX = {1: 0.98, 20: 0.79, 40: 0.59, 80: 0.29}  # Figure 9
 EXP4_PAPER_D = {"FCIX": 0.59, "VIX": 0.86}  # ELW estimates; Section 3.1
+EXP4_SUBSET_SIZES = (32, 64, 128)  # asset-subset sizes of the universe-size sensitivity of FCIX_t (count); not in the paper
+EXP4_SUBSET_REPS = 3  # random subsets per size (count); not in the paper
+EXP4_SUBSET_SEED = 0  # seed of the subset draws (integer); not in the paper
 
 # ---------------------------------------------------------------------------
 # Experiment 5: FCVAR and orthogonalized impulse responses (Section 3.2, Table 1, Figures 12-15)

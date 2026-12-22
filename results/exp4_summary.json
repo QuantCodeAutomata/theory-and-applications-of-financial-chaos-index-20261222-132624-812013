@@ -15,6 +15,10 @@
     "n_iter": 2,
     "converged": true,
     "n_times": 7558,
+    "n_failed_requests": 426,
+    "panel_data_source_counts": {
+      "yahoo": 257
+    },
     "n_aligned": 7558,
     "aligned_first": "1990-01-03",
     "aligned_last": "2019-12-31"

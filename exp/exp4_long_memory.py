@@ -19,7 +19,8 @@ import pandas as pd
 
 from src import config
 from src.fractional import elw_estimate, power_spectral_density_db, sample_acf, unit_root_tests
-from src.pipeline import study_fcix_vix
+from src.entropy import linear_self_entropy
+from src.pipeline import daily_fcix, study_fcix_vix, study_panel
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 PAPER_ACF = {"FCIX": config.EXP4_PAPER_ACF_FCIX, "VIX": config.EXP4_PAPER_ACF_VIX}
@@ -83,6 +84,39 @@ def run() -> pd.DataFrame:
     (RESULTS / "exp4_summary.json").write_text(json.dumps({"data": meta, "table": rows}, indent=2, default=str))
     plot(acfs, spectra)
     print(table.T.to_string())
+    sizes = universe_size_sensitivity()
+    print(sizes.to_string(index=False))
+    return table
+
+
+def universe_size_sensitivity() -> pd.DataFrame:
+    """Persistence of the daily FCIX_t on random asset subsets of the study panel.
+
+    For each subset size, FCIX_t is recomputed (Eqs. 2.36, 2.43) on
+    ``config.EXP4_SUBSET_REPS`` random subsets and the ACF, ELW d and linear
+    self-entropy (Section 3.3) are averaged; the full panel is the last row.
+    """
+    closes, _ = study_panel()
+    columns = list(closes.columns)
+    rng = np.random.default_rng(config.EXP4_SUBSET_SEED)
+    rows = []
+    for size in (*config.EXP4_SUBSET_SIZES, len(columns)):
+        reps = 1 if size == len(columns) else config.EXP4_SUBSET_REPS
+        stats = []
+        for _ in range(reps):
+            subset = columns if size == len(columns) else list(rng.choice(columns, size, replace=False))
+            fcix, decomposition = daily_fcix(closes[subset], config.FCIX_LAG)
+            x = fcix.to_numpy()
+            acf_values = sample_acf(x, config.EXP4_ACF_LAGS)
+            stats.append({
+                "rel_error_pct": 100 * decomposition["rel_error"], "mean_1e3": 1e3 * x.mean(),
+                **{f"acf_{lag}": acf_values[lag] for lag in config.EXP4_PAPER_ACF_FCIX},
+                "elw_d": elw_estimate(x, exponent=config.EXP4_ELW_EXPONENT, bounds=config.EXP4_ELW_BOUNDS)["d"],
+                "self_entropy": linear_self_entropy(x, p_max=config.EXP6_SE_P_MAX)["self_entropy"],
+            })
+        rows.append({"n_assets": size, "n_subsets": reps, **pd.DataFrame(stats).mean().to_dict()})
+    table = pd.DataFrame(rows)
+    table.to_csv(RESULTS / "exp4_universe_size.csv", index=False, float_format="%.6g")
     return table
 
 
