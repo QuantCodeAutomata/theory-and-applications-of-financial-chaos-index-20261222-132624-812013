@@ -1,27 +1,27 @@
 {
-  "n_assets": 257,
-  "n_complete_before_jump_filter": 259,
+  "n_assets": 263,
+  "n_complete_before_jump_filter": 265,
   "jump_excluded": {
     "NVR": "daily close ratio 27.3333 on 1993-10-01",
     "RRC": "daily close ratio 0.3333 on 1990-04-10"
   },
   "n_membership_candidates": 1203,
-  "n_loaded": 777,
-  "n_failed_requests": 426,
+  "n_loaded": 792,
+  "n_failed_requests": 411,
   "panel_data_source_counts": {
-    "yahoo": 257
+    "yahoo": 263
   },
   "n_daily": 7558,
   "n_monthly": 360,
   "first_date": "1990-01-03",
   "last_date": "2019-12-31",
-  "cpd_rel_error": 0.02734505488365452,
-  "daily_fcix_mean": 0.0003721533113982448,
-  "daily_fcix_max": 0.006543561154118915,
+  "cpd_rel_error": 0.027360209158321363,
+  "daily_fcix_mean": 0.0003725486706586156,
+  "daily_fcix_max": 0.006424232842656,
   "daily_fcix_max_date": "2009-01-20",
   "monthly_fcix_max_month": "2008-10",
-  "kernel_gamma": 39083215.85886586,
-  "segmentation_cost": 120.37691481239801,
+  "kernel_gamma": 38857174.0291377,
+  "segmentation_cost": 119.91589923321686,
   "change_point_months": [
     "1993-07",
     "1998-08",
