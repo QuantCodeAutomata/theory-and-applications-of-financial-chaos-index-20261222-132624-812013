@@ -1,12 +1,12 @@
 point,F,V,jacobian,eig_1,eig_2,dim_stable,dim_unstable,dim_center,type,inputs
-"(F1,V1)",0.0107203,82.3659,derived,0.00519166,1.64057,0,2,0,unstable node/focus (source),estimated
-"(F1,V1)",0.0107203,82.3659,as_printed_eq_3_13,0.00494768,1.64081,0,2,0,unstable node/focus (source),estimated
+"(F1,V1)",0.0107557,82.3659,derived,0.00519166,1.64057,0,2,0,unstable node/focus (source),estimated
+"(F1,V1)",0.0107557,82.3659,as_printed_eq_3_13,0.00498511,1.64078,0,2,0,unstable node/focus (source),estimated
 "(0,0)",0,0,derived,-1.64057,-0.00519166,2,0,0,stable node/focus (sink),estimated
-"(0,0)",0,0,as_printed_eq_3_13,-1.64081,-0.00494768,2,0,0,stable node/focus (sink),estimated
-"(F1,0)",0.0107203,0,derived,-1.64057,0.00519166,1,1,0,saddle,estimated
-"(F1,0)",0.0107203,0,as_printed_eq_3_13,-1.64081,0.00543411,1,1,0,saddle,estimated
+"(0,0)",0,0,as_printed_eq_3_13,-1.64078,-0.00498511,2,0,0,stable node/focus (sink),estimated
+"(F1,0)",0.0107557,0,derived,-1.64057,0.00519166,1,1,0,saddle,estimated
+"(F1,0)",0.0107557,0,as_printed_eq_3_13,-1.64078,0.00539691,1,1,0,saddle,estimated
 "(0,V1)",0,82.3659,derived,-0.00519166,1.64057,1,1,0,saddle,estimated
-"(0,V1)",0,82.3659,as_printed_eq_3_13,-0.00543411,1.64081,1,1,0,saddle,estimated
+"(0,V1)",0,82.3659,as_printed_eq_3_13,-0.00539691,1.64078,1,1,0,saddle,estimated
 "(F1,V1)",0.00596659,75.9545,derived,0.005,1.671,0,2,0,unstable node/focus (source),paper_values
 "(F1,V1)",0.00596659,75.9545,as_printed_eq_3_13,-0.010227,1.68623,1,1,0,saddle,paper_values
 "(0,0)",0,0,derived,-1.671,-0.005,2,0,0,stable node/focus (sink),paper_values

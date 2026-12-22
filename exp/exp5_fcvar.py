@@ -21,12 +21,16 @@ import pandas as pd
 
 from src import config
 from src.entropy import approximate_entropy
-from src.fcvar import equilibrium_error, fcvar_estimate, lag_selection, orthogonalized_irf, rank_tests
+from src.fcvar import equilibrium_error, fcvar_estimate, fcvar_profile, lag_selection, orthogonalized_irf, rank_tests
 from src.fractional import cross_correlation
 from src.pipeline import study_fcix_vix
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 NAMES = ("FCIX", "VIX")
+# Figures 14-15 label the path with a non-zero value at t_0 (in VIX units) "VIX -> FCIX";
+# with the ordering (FCIX, VIX) that path is irf[:, VIX, FCIX], so the paper's labels
+# name the pair (response, impulse) in the opposite order to irf[h, i, j].
+PAPER_LABEL = {(1, 0): "VIX->FCIX", (0, 1): "FCIX->VIX"}
 
 
 def irf_table(irf: np.ndarray) -> pd.DataFrame:
@@ -35,7 +39,7 @@ def irf_table(irf: np.ndarray) -> pd.DataFrame:
     for (i, j) in ((1, 0), (0, 1)):
         path = irf[:, i, j]
         rows.append({
-            "impulse": NAMES[j], "response": NAMES[i],
+            "impulse": NAMES[j], "response": NAMES[i], "paper_label": PAPER_LABEL[(i, j)],
             "h0": path[0], "h5": path[5], "h10": path[10], "h80": path[-1],
             "peak_horizon": int(np.argmax(np.abs(path))), "peak_value": float(path[np.argmax(np.abs(path))]),
             "apen": approximate_entropy(path, m=config.APEN_M, r_factor=config.APEN_R_FACTOR),
@@ -102,6 +106,15 @@ def run() -> dict:
     irfs.to_csv(RESULTS / "exp5_oirf.csv", index=False, float_format="%.6g")
     print(irfs.to_string())
 
+    # Sensitivity: OIRFs of the FCVAR(p, r) profiled at the paper's (d, b) estimates.
+    est_paper_db = fcvar_profile(x, config.EXP5_PAPER_D, config.EXP5_PAPER_B, config.EXP5_P, config.EXP5_RANK)
+    est_paper_db.update(d=config.EXP5_PAPER_D, b=config.EXP5_PAPER_B)
+    irfs_paper_db = irf_table(orthogonalized_irf(est_paper_db, config.EXP5_IRF_HORIZON))
+    irfs_paper_db.insert(0, "d_b", "paper (d, b)")
+    irfs.insert(0, "d_b", "ML estimate")
+    pd.concat([irfs, irfs_paper_db]).to_csv(RESULTS / "exp5_oirf.csv", index=False, float_format="%.6g")
+    print(irfs_paper_db.to_string())
+
     # Sensitivity: the same model fitted to X_t - mu with an estimated level parameter mu.
     est_mu = fcvar_estimate(x, config.EXP5_P, config.EXP5_RANK, grid_step=config.EXP5_DB_GRID_STEP,
                             level_param=True)
@@ -130,6 +143,7 @@ def run() -> dict:
                   "alpha": config.EXP5_PAPER_ALPHA, "rho": config.EXP5_PAPER_RHO,
                   "cholesky_P": config.EXP5_PAPER_CHOL, "apen_oirf": config.EXP5_PAPER_APEN_OIRF},
         "oirf": irfs.to_dict(orient="records"),
+        "oirf_at_paper_d_b": {"loglik": est_paper_db["loglik"], "rows": irfs_paper_db.to_dict(orient="records")},
     }
     (RESULTS / "exp5_summary.json").write_text(json.dumps(summary, indent=2, default=float))
     plot(x, pd.DatetimeIndex(frame.index), lags, xcf, eq, irf)

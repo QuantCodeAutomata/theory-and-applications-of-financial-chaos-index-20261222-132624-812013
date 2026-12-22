@@ -41,10 +41,15 @@ def information_flows(fcix: np.ndarray, vix: np.ndarray) -> dict[str, float]:
 
 
 def theta_from_fcvar(x: np.ndarray) -> float:
-    """ApEn of the 80-day OIRF VIX -> FCIX of the FCVAR(p, r) of Section 3.2 (iVrF)."""
+    """ApEn of the 80-day OIRF labelled VIX -> FCIX (iVrF) in Section 3.2 (Figure 15).
+
+    The path the paper labels VIX -> FCIX has a non-zero contemporaneous value in VIX
+    units (about 0.135 at t_0), i.e. irf[:, VIX, FCIX]: the response of the second
+    Cholesky variable to the first orthogonalized shock.
+    """
     est = fcvar_estimate(x, config.EXP5_P, config.EXP5_RANK, grid_step=config.EXP5_DB_GRID_STEP)
     irf = orthogonalized_irf(est, config.EXP5_IRF_HORIZON)
-    return approximate_entropy(irf[:, 0, 1], m=config.APEN_M, r_factor=config.APEN_R_FACTOR)
+    return approximate_entropy(irf[:, 1, 0], m=config.APEN_M, r_factor=config.APEN_R_FACTOR)
 
 
 def stability_table(p: dict[str, float]) -> pd.DataFrame:
