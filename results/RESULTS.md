@@ -305,9 +305,12 @@ printed in Eq. (3.13), with theta in the off-diagonal entries, gives a saddle
   Dickey-Fuller limit, 2000 draws) instead of the paper's tabulated p-values. The
   paper's alpha, rho and beta = (1, -1.199) are on the scale of standardized series
   while its Cholesky factor is on the raw scale; beta is therefore compared after
-  rescaling to standardized units. The OIRFs and their ApEn are also reported at the
-  paper's (d, b); there the "VIX -> FCIX" curve and its ApEn (0.121 vs 0.160) move
-  toward the paper, which identifies the (d, b) estimate as the main driver of the
+  rescaling to standardized units. A fit of the same model to standardized series
+  gives a negative log-likelihood, far from the paper's Table 1 values, and a
+  degenerate (d, b) at the edge of the parameter space, so Table 1 refers to the raw
+  series and standardization does not explain the alpha, rho and (d, b) gaps. The
+  OIRFs and their ApEn are also reported at the paper's (d, b); there the
+  "VIX -> FCIX" curve and its ApEn (0.121 vs 0.160) move toward the paper, which identifies the (d, b) estimate as the main driver of the
   OIRF and ApEn gaps. Why our likelihood favours b close to d (the paper's sample of
   811 stocks, the program's initial-value handling, or another difference) was not
   identified.
