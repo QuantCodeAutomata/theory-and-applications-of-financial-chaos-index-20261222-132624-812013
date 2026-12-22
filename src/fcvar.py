@@ -127,40 +127,62 @@ def _numerical_hessian(func, point: np.ndarray, step: float = 1e-4) -> np.ndarra
 def fcvar_estimate(
     x: np.ndarray, k: int, r: int, db_bounds: tuple[float, float] = (0.01, 2.0),
     grid_step: float = 0.1, r_constant: bool = True, unr_constant: bool = True,
+    level_param: bool = False, start: np.ndarray | None = None,
 ) -> dict:
-    """Maximum likelihood FCVAR(k) with rank r: profile likelihood maximized over (d, b).
+    """Maximum likelihood FCVAR(k) with rank r: profile likelihood maximized over (d, b[, mu]).
 
-    A coarse grid over (d, b) with b <= d (0 < b <= d, Johansen and Nielsen, 2012)
-    supplies the start for L-BFGS-B; standard errors of (d, b) come from the
-    numerical Hessian of the profile log-likelihood.
+    With ``level_param`` the model is fitted to X_t - mu, with the level mu estimated
+    jointly with (d, b) (Johansen and Nielsen, 2016, "The role of initial values in
+    conditional sum-of-squares estimation of nonstationary fractional time series
+    models"; level parameter of the Nielsen and Popiel, 2016, FCVAR program); mu
+    starts at X_1. A coarse grid over (d, b) with b <= d (0 < b <= d, Johansen and
+    Nielsen, 2012) supplies the start for L-BFGS-B unless ``start`` (a previous
+    ``theta``) is given; standard errors of (d, b) come
+    from the numerical Hessian of the profile log-likelihood.
     """
+    x = np.asarray(x, dtype=np.float64)
     lo, hi = db_bounds
+    p = x.shape[1]
+    mu0 = x[0].copy()
+    scale = x.std(axis=0)
+    scale[scale == 0] = 1.0
+    n_mu = p if level_param else 0
+
+    def unpack(theta: np.ndarray) -> tuple[float, float, np.ndarray]:
+        mu = mu0 + scale * theta[2:] if level_param else np.zeros(p)
+        return float(theta[0]), float(theta[1]), mu
 
     def negll(theta: np.ndarray) -> float:
-        d, b = float(theta[0]), float(theta[1])
-        return -fcvar_profile(x, d, b, k, r, r_constant, unr_constant)["loglik"]
+        d, b, mu = unpack(theta)
+        return -fcvar_profile(x - mu, d, b, k, r, r_constant, unr_constant)["loglik"]
 
-    grid = np.arange(lo + grid_step / 2, hi, grid_step)
-    candidates = [(d, b) for d in grid for b in grid if b <= d + 1e-12]
-    values = [negll(np.array(c)) for c in candidates]
-    start = np.array(candidates[int(np.argmin(values))])
-    result = minimize(negll, start, method="L-BFGS-B", bounds=[(lo, hi), (lo, hi)],
-                      options={"ftol": 1e-12, "gtol": 1e-8, "maxiter": 500})
-    d_hat, b_hat = map(float, result.x)
-    est = fcvar_profile(x, d_hat, b_hat, k, r, r_constant, unr_constant)
+    if start is None:
+        grid = np.arange(lo + grid_step / 2, hi, grid_step)
+        candidates = [(d, b) for d in grid for b in grid if b <= d + 1e-12]
+        values = [negll(np.r_[c, np.zeros(n_mu)]) for c in candidates]
+        start = np.r_[candidates[int(np.argmin(values))], np.zeros(n_mu)]
+    bounds = [(lo, hi), (lo, hi)] + [(None, None)] * n_mu
+    result = minimize(negll, start, method="L-BFGS-B", bounds=bounds,
+                      options={"ftol": 1e-13, "gtol": 1e-8, "maxiter": 1000})
+    d_hat, b_hat, mu_hat = unpack(result.x)
+    est = fcvar_profile(x - mu_hat, d_hat, b_hat, k, r, r_constant, unr_constant)
     try:
         cov = np.linalg.inv(_numerical_hessian(negll, result.x))
-        se = np.sqrt(np.clip(np.diag(cov), 0.0, None))
+        se = np.sqrt(np.clip(np.diag(cov)[:2], 0.0, None))
     except np.linalg.LinAlgError:
         se = np.array([np.nan, np.nan])
-    est.update({"d": d_hat, "b": b_hat, "se_d": float(se[0]), "se_b": float(se[1]), "k": k, "r": r,
-                "converged": bool(result.success)})
+    est.update({"d": d_hat, "b": b_hat, "mu": mu_hat, "se_d": float(se[0]), "se_b": float(se[1]),
+                "k": k, "r": r, "converged": bool(result.success),
+                "theta": np.asarray(result.x)})
     return est
 
 
-def n_free_parameters(p: int, k: int, r: int, r_constant: bool = True, unr_constant: bool = True) -> int:
-    """Free parameters: (d, b), alpha and beta up to normalization, rho, Gamma_i, zeta."""
+def n_free_parameters(p: int, k: int, r: int, r_constant: bool = True, unr_constant: bool = True,
+                      level_param: bool = False) -> int:
+    """Free parameters: (d, b), alpha and beta up to normalization, rho, Gamma_i, zeta, mu."""
     count = 2 + p * r + (p - r) * r + k * p * p
+    if level_param:
+        count += p
     if r_constant:
         count += r
     if unr_constant:
@@ -175,7 +197,8 @@ def lag_selection(x: np.ndarray, k_max: int, **kwargs) -> pd.DataFrame:
     rows = []
     for k in range(k_max + 1):
         est = fcvar_estimate(x, k, p, **kwargs)
-        n_par = n_free_parameters(p, k, p)
+        n_par = n_free_parameters(p, k, p, **{key: kwargs[key] for key in
+                                              ("r_constant", "unr_constant", "level_param") if key in kwargs})
         ll = est["loglik"]
         rows.append({"k": k, "d": est["d"], "b": est["b"], "loglik": ll,
                      "AIC": -2 * ll + 2 * n_par, "BIC": -2 * ll + np.log(n_obs) * n_par,
@@ -194,6 +217,16 @@ def rank_tests(x: np.ndarray, k: int, **kwargs) -> pd.DataFrame:
     x = np.asarray(x, dtype=np.float64)
     p = x.shape[1]
     fits = [fcvar_estimate(x, k, r, **kwargs) for r in range(p + 1)]
+    # Rank r is nested in rank r + 1 at equal (d, b, mu): restart a fit from the
+    # optimum of the neighbouring rank when that gives a higher likelihood.
+    for r in list(range(1, p + 1)) + list(range(p - 1, -1, -1)):
+        neighbour = fits[r - 1] if r > 0 and fits[r - 1]["loglik"] > fits[r]["loglik"] else None
+        if r < p and neighbour is None:
+            neighbour = fits[r + 1]
+        if neighbour is not None:
+            refit = fcvar_estimate(x, k, r, start=neighbour["theta"], **kwargs)
+            if refit["loglik"] > fits[r]["loglik"]:
+                fits[r] = refit
     ll_full = fits[p]["loglik"]
     rows = []
     for r, fit in enumerate(fits):

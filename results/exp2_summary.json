@@ -1,0 +1,10 @@
+{
+  "eps_exponent": 0.4810594128550841,
+  "eps_exponent_paper": 0.5027135761637124,
+  "psi_bar_exponent": 0.9480693415100732,
+  "psi_bar_exponent_paper": 0.955083487160231,
+  "argmin_psi_bar_lag": 1,
+  "argmax_apen_lag": 1,
+  "apen_monotone_decreasing": true,
+  "runtime_sec": 316.07342982292175
+}

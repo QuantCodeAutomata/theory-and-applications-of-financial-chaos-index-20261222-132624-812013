@@ -141,3 +141,25 @@ def power_spectral_density_db(series: np.ndarray) -> tuple[np.ndarray, np.ndarra
     freqs, pxx = periodogram(np.asarray(series, dtype=np.float64), fs=2.0, detrend=False)
     with np.errstate(divide="ignore"):
         return freqs, 10.0 * np.log10(pxx)
+
+
+def cross_correlation(x: np.ndarray, y: np.ndarray, max_lag: int) -> tuple[np.ndarray, np.ndarray]:
+    """Sample cross-correlation r_xy(k) = corr(x_{t+k}, y_t) for k = -max_lag..max_lag.
+
+    Full-sample means and standard deviations with divisor n, the convention of the
+    MATLAB ``crosscorr`` function (Box, Jenkins and Reinsel).
+    """
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    if x.shape != y.shape or x.ndim != 1:
+        raise ValueError("x and y must be 1-D arrays of equal length")
+    n = x.size
+    if not 0 <= max_lag < n:
+        raise ValueError("max_lag must be in [0, n)")
+    xc, yc = x - x.mean(), y - y.mean()
+    denom = n * x.std() * y.std()
+    lags = np.arange(-max_lag, max_lag + 1)
+    values = np.array([
+        np.dot(xc[k:], yc[: n - k]) if k >= 0 else np.dot(xc[: n + k], yc[-k:]) for k in lags
+    ]) / denom
+    return lags, values

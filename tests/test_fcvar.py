@@ -51,7 +51,8 @@ def test_rank_tests_loglik_monotone_in_rank(simulated: np.ndarray) -> None:
     table = rank_tests(simulated, k=1)
     assert list(table["rank"]) == [0, 1, 2]
     assert table["loglik"].is_monotonic_increasing
-    assert n_free_parameters(2, 1, 1) == 2 + 2 + 1 + 4 + 1 + 2
+    assert n_free_parameters(2, 1, 1, level_param=True) == 2 + 2 + 1 + 4 + 1 + 2 + 2
+    assert n_free_parameters(2, 1, 1, level_param=False) == 2 + 2 + 1 + 4 + 1 + 2
 
 
 def test_oirf_impact_equals_cholesky_factor(simulated: np.ndarray) -> None:
@@ -61,3 +62,14 @@ def test_oirf_impact_equals_cholesky_factor(simulated: np.ndarray) -> None:
     assert np.allclose(irf[0], chol)
     assert irf[0, 0, 1] == 0.0  # recursive ordering: variable 1 does not react on impact to shock 2
     assert irf.shape == (11, 2, 2)
+
+
+def test_level_parameter_makes_d_b_invariant_to_affine_rescaling(simulated: np.ndarray) -> None:
+    """With the level parameter mu the profile likelihood of (d, b) is invariant to X -> c X + m."""
+    sub = simulated[:600]
+    est = fcvar_estimate(sub, k=0, r=1, grid_step=0.2, level_param=True)
+    shifted = sub * np.array([1e-3, 20.0]) + np.array([5e-4, 19.0])
+    est_s = fcvar_estimate(shifted, k=0, r=1, grid_step=0.2, level_param=True)
+    assert abs(est["d"] - est_s["d"]) < 2e-3
+    assert abs(est["b"] - est_s["b"]) < 2e-3
+    assert np.allclose(est_s["mu"], est["mu"] * np.array([1e-3, 20.0]) + np.array([5e-4, 19.0]), atol=0.05 * 20)

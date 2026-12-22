@@ -87,11 +87,19 @@ EXP5_XCF_LAGS = 80  # cross-correlation lags (business days); Figure 13
 EXP5_P_MAX = 10  # largest lag order searched by AIC/BIC/HQC (count); not specified in the paper
 EXP5_P_PAPER = 7  # lag order selected in the paper (count); Section 3.2
 EXP5_RANK_PAPER = 1  # cointegration rank selected in the paper (count); Table 1
+EXP5_P = 7  # lag order of the estimated FCVAR (count); Section 3.2 (selected by AIC, BIC and HQC in the paper)
+EXP5_RANK = 1  # cointegration rank of the estimated FCVAR (count); Table 1
+EXP5_DB_GRID_STEP = 0.1  # step of the (d, b) starting grid of the profile likelihood (unitless); not specified in the paper
 EXP5_IRF_HORIZON = 80  # OIRF horizon (business days); Section 3.2
 EXP5_PAPER_LOGLIK = (37657.897, 37666.060, 37666.165)  # log-likelihoods for r = 0, 1, 2; Table 1
 EXP5_PAPER_LR = (16.536, 0.211)  # LR trace statistics for r = 0, 1; Table 1
 EXP5_PAPER_D = 0.542  # d estimate; Section 3.2
 EXP5_PAPER_B = 0.212  # b estimate; Section 3.2
+EXP5_PAPER_BETA = (1.000, -1.199)  # cointegrating vector; Section 3.2
+EXP5_PAPER_ALPHA = (0.482, 0.117)  # adjustment coefficients; Section 3.2
+EXP5_PAPER_RHO = 0.598  # restricted constant; Section 3.2
+EXP5_PAPER_CHOL = ((0.0003, 0.0), (0.1336, 1.4898))  # Cholesky factor P of Sigma; Section 3.2
+EXP5_PAPER_XCF0 = 0.600  # cross-correlation at lag 0; Figure 13
 EXP5_PAPER_APEN_OIRF = {"FCIX->VIX": 0.098, "VIX->FCIX": 0.160}  # ApEn of the OIRFs; Section 3.2
 
 # ---------------------------------------------------------------------------

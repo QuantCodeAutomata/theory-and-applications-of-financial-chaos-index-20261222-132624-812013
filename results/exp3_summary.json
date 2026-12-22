@@ -1,0 +1,26 @@
+{
+  "n_assets": 257,
+  "n_complete_before_jump_filter": 259,
+  "jump_excluded": {
+    "NVR": "daily close ratio 27.3333 on 1993-10-01",
+    "RRC": "daily close ratio 0.3333 on 1990-04-10"
+  },
+  "n_daily": 7558,
+  "n_monthly": 360,
+  "first_date": "1990-01-03",
+  "last_date": "2019-12-31",
+  "cpd_rel_error": 0.02734505488365452,
+  "daily_fcix_mean": 0.000372153311398198,
+  "daily_fcix_max": 0.0065435611541189,
+  "daily_fcix_max_date": "2009-01-20",
+  "monthly_fcix_max_month": "2008-10",
+  "kernel_gamma": 39083215.85886938,
+  "segmentation_cost": 120.37691481239824,
+  "change_point_months": [
+    "1993-07",
+    "1998-08",
+    "2003-05",
+    "2007-11",
+    "2009-11"
+  ]
+}
