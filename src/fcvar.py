@@ -296,7 +296,7 @@ def orthogonalized_irf(est: dict, horizon: int) -> np.ndarray:
         for t in range(horizon + 1):
             path[t] = 0.0
             hist = path[: t + 1]
-            value = -frac_diff(hist, d)[t]  # -(Delta^d - 1) X_t with X_t = 0 placeholder
+            value = -frac_diff(hist, d)[t]  # -(Delta^d - 1) X_t with pre-sample X_t = 0
             value = value + pi_mat @ frac_diff(lag_b(hist, b), d - b)[t]
             lagged = hist
             for gamma in gammas:
