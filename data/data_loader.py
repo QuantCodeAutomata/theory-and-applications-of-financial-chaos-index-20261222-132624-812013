@@ -320,6 +320,34 @@ def complete_history_panel(panel: pd.DataFrame, start: str, end: str) -> pd.Data
     return calendar[complete]
 
 
+def load_study_panel(
+    membership_url: str, start: str, end: str, *, adjust_dividends: bool = True, price_decimals: int = 8,
+) -> tuple[pd.DataFrame, dict]:
+    """Adjusted-close panel of the S&P 500 names with no missing price in [start, end].
+
+    Universe rule of Example 2: every ticker that appeared in the S&P 500 during the
+    sample and has a close on every trading day. Returns the complete panel and the
+    load metadata extended with the candidate and complete-panel counts.
+    """
+    membership = load_sp500_membership(membership_url)
+    candidates = sp500_candidates(membership, start, end)
+    panel, meta = load_constituent_closes(
+        candidates, start, end, adjust_dividends=adjust_dividends, price_decimals=price_decimals,
+    )
+    complete = complete_history_panel(panel, start, end)
+    if complete.shape[1] < 2 or len(complete) < 2:
+        raise DataloaderError(f"complete panel too small: {complete.shape}")
+    meta.update({
+        "n_candidates": int(len(candidates)),
+        "n_loaded": int(panel.shape[1]),
+        "n_complete": int(complete.shape[1]),
+        "n_dates": int(len(complete)),
+        "first_date": str(complete.index.min().date()),
+        "last_date": str(complete.index.max().date()),
+    })
+    return complete, meta
+
+
 def load_vix(start: str, end: str, use_cache: bool = True) -> pd.Series:
     """Daily CBOE VIX closes indexed by trading date.
 

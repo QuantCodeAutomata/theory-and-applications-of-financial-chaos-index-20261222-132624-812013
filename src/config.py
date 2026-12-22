@@ -56,6 +56,14 @@ EXP3_N_BKPS = 5  # number of change points K* (count); Figure 6 shows six regime
 EXP3_MIN_SIZE = 2  # minimum segment length (months); not specified in the paper
 EXP3_JUMP = 1  # grid of admissible change points (months); exact dynamic programming, Eqs. (2.50)-(2.51)
 EXP3_GAMMA = None  # RBF bandwidth gamma of Eq. (2.49); not specified in the paper, None = median heuristic of ruptures
+EXP3_CRISES = (
+    ("Gulf War I", ("1990-08", "1991-02"), 1.35),
+    ("Russian crisis", ("1998-08", "1998-10"), 1.8),
+    ("Dot-com / 9-11", ("2000-03", "2002-10"), 1.5),
+    ("Lehman / TARP", ("2008-09", "2009-03"), 3.0),
+    ("Debt ceiling 2011", ("2011-07", "2011-10"), None),
+    ("Chinese market crash", ("2015-08", "2016-02"), 0.8),
+)  # (event, month window, approximate monthly FCIX peak x 1e-3 read from Figure 5); windows are calendar dates of the events labelled in Figure 5
 EXP3_PAPER_REGIMES = ("1990-1993", "1994-1998", "1999-2002", "2003-2007", "2008-2009", "2010-2019")  # Figure 6
 
 # ---------------------------------------------------------------------------
