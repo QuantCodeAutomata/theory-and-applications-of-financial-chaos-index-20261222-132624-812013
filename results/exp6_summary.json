@@ -1,0 +1,46 @@
+{
+  "sample": {
+    "n_assets": 257,
+    "n_aligned": 7558,
+    "aligned_first": "1990-01-03",
+    "aligned_last": "2019-12-31"
+  },
+  "settings": {
+    "te_lag": 1,
+    "te_quantiles": [
+      5.0,
+      95.0
+    ],
+    "se_p_max": 20,
+    "apen_m": 2,
+    "apen_r_factor": 0.2
+  },
+  "flows": {
+    "alpha": 0.005191663089959331,
+    "beta": 0.019918081303245794,
+    "gamma": 0.4643088595158033,
+    "delta": 1.6405699933701559,
+    "ar_order_fcix": 10.0,
+    "ar_order_vix": 11.0,
+    "theta": 0.01997666347530247
+  },
+  "flows_first_differences": {
+    "alpha": 0.004521959398727793,
+    "beta": 0.006240222539442675
+  },
+  "critical_point": {
+    "F1": 0.010720252502891109,
+    "V1": 82.365864883924,
+    "paper": [
+      0.006,
+      75.954
+    ]
+  },
+  "sample_stats": {
+    "fcix_max": 0.0065435611541189,
+    "fcix_mean": 0.000372153311398198,
+    "vix_max": 80.86,
+    "vix_mean": 19.146682984916644
+  },
+  "te_ratio_vix_to_fcix_over_fcix_to_vix": 3.8365512087576206
+}

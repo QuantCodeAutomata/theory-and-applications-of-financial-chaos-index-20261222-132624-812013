@@ -206,13 +206,38 @@ def lag_selection(x: np.ndarray, k_max: int, **kwargs) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def rank_tests(x: np.ndarray, k: int, **kwargs) -> pd.DataFrame:
+# Custom implementation (Johansen and Nielsen, 2012, Theorem 10; MacKinnon and Nielsen, 2014)
+def simulate_trace_pvalue(lr: float, q: int, d: float, b: float, n_obs: int, n_sim: int = 2000,
+                          seed: int = 0, r_constant: bool = True, unr_constant: bool = True) -> float:
+    """Monte Carlo p-value of the LR trace statistic for p - r = ``q`` for b >= 1/2.
+
+    Under the null the q common trends satisfy Delta^d X_t = eps_t; the statistic of
+    rank 0 against rank q is simulated in that q-dimensional system with the same
+    regressors as the estimated model (Z1 = Delta^{d-b} L_b [X, 1], unrestricted
+    constant concentrated out), d and b fixed at their estimates and Gaussian eps.
+    """
+    if q < 1 or n_sim < 1 or n_obs < 10:
+        raise ValueError("q, n_sim must be >= 1 and n_obs >= 10")
+    rng = np.random.default_rng(seed)
+    stats = np.empty(n_sim)
+    for i in range(n_sim):
+        x = frac_diff(rng.standard_normal((n_obs, q)), -d)
+        z0, z1, z2 = fcvar_regressors(x, d, b, 0, r_constant, unr_constant)
+        r0, _ = _residualize(z0, z2)
+        r1, _ = _residualize(z1, z2)
+        s00, s01, s11 = r0.T @ r0 / n_obs, r0.T @ r1 / n_obs, r1.T @ r1 / n_obs
+        eig = np.sort(np.real(linalg.eigvals(np.linalg.solve(s11, s01.T @ np.linalg.solve(s00, s01)))))[::-1]
+        stats[i] = -n_obs * np.sum(np.log(1.0 - np.clip(eig[:q], 0.0, 1.0 - 1e-15)))
+    return float(np.mean(stats >= lr))
+
+
+def rank_tests(x: np.ndarray, k: int, n_sim: int = 2000, seed: int = 0, **kwargs) -> pd.DataFrame:
     """Likelihood-ratio trace tests of rank r against rank p (Johansen and Nielsen, 2012).
 
     For b < 1/2 the LR statistic is asymptotically chi-square with (p - r)^2 degrees
     of freedom (Johansen and Nielsen, 2012, Theorem 11); for b >= 1/2 the limit is a
-    fractional Dickey-Fuller distribution that is not tabulated here (p-value NaN).
-    The b of the model under the null is used.
+    fractional Dickey-Fuller distribution whose p-value is simulated with ``n_sim``
+    draws (``simulate_trace_pvalue``). The (d, b) of the model under the null is used.
     """
     x = np.asarray(x, dtype=np.float64)
     p = x.shape[1]
@@ -232,7 +257,14 @@ def rank_tests(x: np.ndarray, k: int, **kwargs) -> pd.DataFrame:
     for r, fit in enumerate(fits):
         lr = 2.0 * (ll_full - fit["loglik"])
         dof = (p - r) ** 2
-        pval = float(chi2.sf(lr, dof)) if (r < p and fit["b"] < 0.5) else np.nan
+        if r == p:
+            pval = np.nan
+        elif fit["b"] < 0.5:
+            pval = float(chi2.sf(lr, dof))
+        else:
+            pval = simulate_trace_pvalue(
+                lr, p - r, fit["d"], fit["b"], x.shape[0], n_sim, seed,
+                kwargs.get("r_constant", True), kwargs.get("unr_constant", True))
         rows.append({"rank": r, "d": fit["d"], "b": fit["b"], "loglik": fit["loglik"],
                      "LR": lr if r < p else np.nan, "pvalue": pval if r < p else np.nan})
     return pd.DataFrame(rows)
