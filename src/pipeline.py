@@ -51,6 +51,15 @@ def study_panel() -> tuple[pd.DataFrame, dict]:
     )
 
 
+def panel_source_counts(panel_meta: dict, tickers: list[str]) -> dict[str, int]:
+    """Number of panel tickers per ``ticker_details`` data source of the bar load."""
+    source = {d["ticker"]: str(d.get("data_source")) for d in panel_meta["ticker_details"] if not d.get("error")}
+    missing = [t for t in tickers if t not in source]
+    if missing:
+        raise KeyError(f"no ticker_details for {missing[:5]}")
+    return {s: int(n) for s, n in pd.Series([source[t] for t in tickers]).value_counts().items()}
+
+
 def study_fcix(use_cache: bool = True) -> tuple[pd.Series, dict]:
     """Daily lag-1 FCIX of the study panel and its metadata (panel counts, CPD output).
 
@@ -68,6 +77,8 @@ def study_fcix(use_cache: bool = True) -> tuple[pd.Series, dict]:
         **{k: panel_meta[k] for k in ("n_candidates", "n_loaded", "n_complete", "n_assets", "n_dates",
                                       "first_date", "last_date", "jump_excluded")},
         **{k: v for k, v in dec.items() if np.isscalar(v)},
+        "n_failed_requests": int(len(panel_meta["failed"])),
+        "panel_data_source_counts": panel_source_counts(panel_meta, list(closes.columns)),
     }
     cache.mkdir(parents=True, exist_ok=True)
     fcix.rename("FCIX").to_csv(series_path)
