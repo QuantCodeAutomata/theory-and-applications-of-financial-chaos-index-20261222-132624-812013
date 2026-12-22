@@ -16,6 +16,7 @@ SP500_MEMBERSHIP_URL = (
 )  # historical S&P 500 membership intervals (public dataset starting 1996-01-02); the paper uses CRSP, not specified otherwise
 PRICE_DECIMALS = 8  # rounding of adjusted OHLC prices returned by the loader (decimal places); not specified in the paper
 ADJUST_DIVIDENDS = True  # dividend-adjusted closes ("adjusted closing price", Eq. 2.40)
+MAX_DAILY_CLOSE_RATIO = 3.0  # names with a daily adjusted-close ratio outside [1/3, 3] are treated as security changes or unadjusted splits and dropped (ratio); not specified in the paper
 VIX_TICKER = "^VIX"  # CBOE Volatility Index symbol (Yahoo Finance notation); Section 3, vendor not specified in the paper
 CACHE_ROOT = "/tmp/fcix_cache"  # on-disk cache outside the repository (path); not part of the method
 

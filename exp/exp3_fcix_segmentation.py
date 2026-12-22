@@ -15,10 +15,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from data.data_loader import load_study_panel
 from src import config
 from src.changepoint import kernel_segmentation
-from src.pipeline import daily_fcix
+from src.pipeline import study_fcix
 from src.rpct import monthly_mean
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
@@ -82,11 +81,7 @@ def plot(daily: pd.Series, monthly: pd.Series, breakpoints: list[int]) -> None:
 
 def run() -> dict:
     """Compute FCIX, the crisis peaks and the K*-change-point segmentation."""
-    closes, meta = load_study_panel(
-        config.SP500_MEMBERSHIP_URL, config.SAMPLE_START, config.SAMPLE_END,
-        adjust_dividends=config.ADJUST_DIVIDENDS, price_decimals=config.PRICE_DECIMALS,
-    )
-    daily, dec = daily_fcix(closes, config.FCIX_LAG)
+    daily, dec = study_fcix()
     monthly = monthly_mean(daily)
     seg = kernel_segmentation(
         monthly.to_numpy(), n_bkps=config.EXP3_N_BKPS, gamma=config.EXP3_GAMMA, min_size=config.EXP3_MIN_SIZE
@@ -98,6 +93,8 @@ def run() -> dict:
     reg.to_csv(RESULTS / "exp3_regimes.csv", index=False, float_format="%.4f")
     summary = {
         "n_assets": dec["n_assets"],
+        "n_complete_before_jump_filter": dec["n_complete"],
+        "jump_excluded": dec["jump_excluded"],
         "n_daily": int(len(daily)),
         "n_monthly": int(len(monthly)),
         "first_date": str(daily.index[0].date()),

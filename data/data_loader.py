@@ -322,11 +322,15 @@ def complete_history_panel(panel: pd.DataFrame, start: str, end: str) -> pd.Data
 
 def load_study_panel(
     membership_url: str, start: str, end: str, *, adjust_dividends: bool = True, price_decimals: int = 8,
+    max_daily_ratio: float | None = None,
 ) -> tuple[pd.DataFrame, dict]:
     """Adjusted-close panel of the S&P 500 names with no missing price in [start, end].
 
     Universe rule of Example 2: every ticker that appeared in the S&P 500 during the
-    sample and has a close on every trading day. Returns the complete panel and the
+    sample and has a close on every trading day. When ``max_daily_ratio`` is given,
+    names with a daily close ratio above it or below its reciprocal are dropped: such
+    a jump marks a change of the underlying security or an unadjusted split, which a
+    security-level (CRSP) history would not contain. Returns the complete panel and the
     load metadata extended with the candidate and complete-panel counts.
     """
     membership = load_sp500_membership(membership_url)
@@ -335,12 +339,22 @@ def load_study_panel(
         candidates, start, end, adjust_dividends=adjust_dividends, price_decimals=price_decimals,
     )
     complete = complete_history_panel(panel, start, end)
+    jump_excluded: dict[str, str] = {}
+    if max_daily_ratio is not None:
+        ratio = (complete / complete.shift(1)).iloc[1:]
+        bad = (ratio > max_daily_ratio) | (ratio < 1.0 / max_daily_ratio)
+        for ticker in complete.columns[bad.any()]:
+            day = bad.index[bad[ticker]][0]
+            jump_excluded[ticker] = f"daily close ratio {ratio.at[day, ticker]:.4f} on {day.date()}"
+        complete = complete.drop(columns=list(jump_excluded))
     if complete.shape[1] < 2 or len(complete) < 2:
         raise DataloaderError(f"complete panel too small: {complete.shape}")
     meta.update({
         "n_candidates": int(len(candidates)),
         "n_loaded": int(panel.shape[1]),
-        "n_complete": int(complete.shape[1]),
+        "n_complete": int(complete.shape[1] + len(jump_excluded)),
+        "jump_excluded": jump_excluded,
+        "n_assets": int(complete.shape[1]),
         "n_dates": int(len(complete)),
         "first_date": str(complete.index.min().date()),
         "last_date": str(complete.index.max().date()),

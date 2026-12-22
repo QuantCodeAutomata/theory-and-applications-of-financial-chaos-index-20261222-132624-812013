@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from data.data_loader import load_study_panel
+from src.pipeline import study_panel
 from src import config
 from src.entropy import approximate_entropy
 from src.pipeline import daily_fcix
@@ -91,11 +91,9 @@ def plot(table: pd.DataFrame) -> None:
 def run() -> pd.DataFrame:
     """Load the panel, evaluate every lag and save the tables and figure."""
     start = time.time()
-    closes, meta = load_study_panel(
-        config.SP500_MEMBERSHIP_URL, config.SAMPLE_START, config.SAMPLE_END,
-        adjust_dividends=config.ADJUST_DIVIDENDS, price_decimals=config.PRICE_DECIMALS,
-    )
-    print({k: meta[k] for k in ("n_candidates", "n_loaded", "n_complete", "n_dates", "first_date", "last_date")})
+    closes, meta = study_panel()
+    print({k: meta[k] for k in ("n_candidates", "n_loaded", "n_complete", "n_assets", "n_dates",
+                                "first_date", "last_date", "jump_excluded")})
     table = lag_statistics(closes, config.EXP2_LAGS)
     RESULTS.mkdir(exist_ok=True)
     table.to_csv(RESULTS / "exp2_lag_statistics.csv", index=False, float_format="%.6f")
