@@ -105,7 +105,7 @@ def _tidy(wide: pd.DataFrame, details: list[dict]) -> pd.DataFrame:
         ticker, alias = detail["ticker"], detail.get("alias") or ""
         columns = {}
         for field in FIELDS:
-            for name in (f"{ticker}_{field}", f"{alias}_{field}", field):
+            for name in (f"{ticker}_{field}", f"{alias}_{field}", f"{ticker.lower()}_{field}", field):
                 if name in wide.columns:
                     columns[name] = field
                     break
